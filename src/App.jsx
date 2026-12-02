@@ -20,11 +20,11 @@ export default function App() {
   }, [cartOpen]);
 
   function addToCart(dish) {
-    setCart(addItem(cart, dish));
+    setCart((current) => addItem(current, dish));
   }
 
   function removeFromCart(id) {
-    setCart(cart.filter((item) => item.id === id));
+    setCart((current) => current.filter((item) => item.id !== id));
   }
 
   const cartCount = cartItemCount(cart);
@@ -44,12 +44,12 @@ export default function App() {
         <button
           type="button"
           className="cart-badge-wrapper"
-          aria-label="Your order"
+          aria-label={`Your order: ${cartCount} item${cartCount === 1 ? "" : "s"}`}
           aria-expanded={cartOpen}
           aria-controls="cart-panel"
           onClick={() => setCartOpen((open) => !open)}
         >
-          <span className="cart-icon">🛒</span>
+          <span className="cart-icon" aria-hidden="true">🛒</span>
           {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
         </button>
       </header>
