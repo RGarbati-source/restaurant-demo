@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { computeTotals, taxLabel } from "../pricing";
+import CaloriesSummary from "./CaloriesSummary";
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
@@ -158,6 +159,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
               <div className="modal-totals-row modal-totals-total">
                 <span>Total</span><span>€{total.toFixed(2)}</span>
               </div>
+              <CaloriesSummary cart={cart} />
             </div>
             <div className="modal-actions">
               <button className="modal-btn-secondary" onClick={onClose}>Cancel</button>
@@ -263,6 +265,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
               <div className="modal-totals-row modal-totals-total">
                 <span>Total paid</span><span>€{total.toFixed(2)}</span>
               </div>
+              <CaloriesSummary cart={cart} label="Calories ordered" showNote={false} />
             </div>
             <button className="modal-btn-primary modal-btn-full" onClick={onSuccess}>
               Start New Order

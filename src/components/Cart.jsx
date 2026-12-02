@@ -1,4 +1,7 @@
 import { computeTotals, taxLabel } from "../pricing";
+import { lineCalories } from "../utils/calories";
+import Kcal from "./Kcal";
+import CaloriesSummary from "./CaloriesSummary";
 
 export default function Cart({ cart, isOpen, onClose, onRemove, onCheckout }) {
   const { subtotal, tax, total } = computeTotals(cart);
@@ -19,7 +22,9 @@ export default function Cart({ cart, isOpen, onClose, onRemove, onCheckout }) {
               <span className="cart-item-emoji" aria-hidden="true">{item.emoji}</span>
               <div className="cart-item-details">
                 <span className="cart-item-name">{item.name}</span>
-                <span className="cart-item-qty">x{item.quantity}</span>
+                <span className="cart-item-qty">
+                  x{item.quantity} · <Kcal value={lineCalories(item)} />
+                </span>
               </div>
               <span className="cart-item-price">€{(item.price * item.quantity).toFixed(2)}</span>
               <button
@@ -48,6 +53,8 @@ export default function Cart({ cart, isOpen, onClose, onRemove, onCheckout }) {
           <span>€{total.toFixed(2)}</span>
         </div>
       </div>
+
+      <CaloriesSummary cart={cart} />
 
       <button
         className="checkout-btn"

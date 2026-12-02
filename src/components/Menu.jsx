@@ -1,4 +1,6 @@
-const CATEGORIES = ["All", "Starters", "Mains", "Desserts"];
+import Kcal from "./Kcal";
+
+const CATEGORIES =["All", "Starters", "Mains", "Desserts"];
 
 export default function Menu({ dishes, selectedCategory, onCategoryChange, onAddToCart }) {
   const filteredDishes =
@@ -31,7 +33,10 @@ export default function Menu({ dishes, selectedCategory, onCategoryChange, onAdd
               <h3>{dish.name}</h3>
               <p>{dish.description}</p>
               <div className="dish-footer">
-                <span className="dish-price">€{dish.price.toFixed(2)}</span>
+                <div className="dish-meta">
+                  <span className="dish-price">€{dish.price.toFixed(2)}</span>
+                  <Kcal value={dish.kcal ?? null} className="dish-kcal" />
+                </div>
                 <button className="add-btn" onClick={() => onAddToCart(dish)}>
                   Add to cart
                 </button>
