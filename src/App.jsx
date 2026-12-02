@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { dishes, deliveryInfo } from "./data";
 import Menu from "./components/Menu";
 import Cart from "./components/Cart";
@@ -11,10 +11,26 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [showPayment, setShowPayment] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const cartButtonRef = useRef(null);
+
+  // Closing the cart panel or the payment dialog gives focus back to the cart button.
+  function closeCart() {
+    setCartOpen(false);
+    cartButtonRef.current?.focus();
+  }
+
+  function closePayment() {
+    setShowPayment(false);
+    cartButtonRef.current?.focus();
+  }
 
   useEffect(() => {
     if (!cartOpen) return;
-    const onKeyDown = (e) => { if (e.key === "Escape") setCartOpen(false); };
+    const onKeyDown = (e) => {
+      if (e.key !== "Escape") return;
+      setCartOpen(false);
+      cartButtonRef.current?.focus();
+    };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [cartOpen]);
@@ -43,6 +59,7 @@ export default function App() {
         </div>
         <button
           type="button"
+          ref={cartButtonRef}
           className="cart-badge-wrapper"
           aria-label={`Your order: ${cartCount} item${cartCount === 1 ? "" : "s"}`}
           aria-expanded={cartOpen}
@@ -65,20 +82,20 @@ export default function App() {
       <div
         className={`cart-backdrop ${cartOpen ? "cart-backdrop--visible" : ""}`}
         aria-hidden="true"
-        onClick={() => setCartOpen(false)}
+        onClick={closeCart}
       />
       <Cart
         cart={cart}
         isOpen={cartOpen}
-        onClose={() => setCartOpen(false)}
+        onClose={closeCart}
         onRemove={removeFromCart}
         onCheckout={() => { setCartOpen(false); setShowPayment(true); }}
       />
       {showPayment && (
         <PaymentModal
           cart={cart}
-          onClose={() => setShowPayment(false)}
-          onSuccess={() => { setCart([]); setShowPayment(false); }}
+          onClose={closePayment}
+          onSuccess={() => { setCart([]); closePayment(); }}
         />
       )}
     </div>

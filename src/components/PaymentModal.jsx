@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { computeTotals, taxLabel } from "../pricing";
+import { FOCUSABLE, trapTab } from "../utils/focus";
 import CaloriesSummary from "./CaloriesSummary";
-
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 function generateOrderNumber() {
   return "DL-" + Math.floor(10000 + Math.random() * 90000);
@@ -40,22 +39,21 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
 
   const [step, setStep] = useState("summary");
   const [orderNumber] = useState(generateOrderNumber);
-  const [orderTime] = useState(() => new Date());
+  const [orderTime, setOrderTime] = useState(null);
   const [form, setForm] = useState({ name: "", number: "", expiry: "", cvv: "" });
   const modalRef = useRef(null);
 
+  // The receipt time is the moment the payment succeeds, not when the dialog opened.
   useEffect(() => {
     if (step !== "processing") return;
-    const timer = setTimeout(() => setStep("success"), 2000);
+    const timer = setTimeout(() => {
+      setOrderTime(new Date());
+      setStep("success");
+    }, 2000);
     return () => clearTimeout(timer);
   }, [step]);
 
-  // Move focus into the dialog on each step; give it back to the opener on close.
-  useEffect(() => {
-    const opener = document.activeElement;
-    return () => opener?.focus?.();
-  }, []);
-
+  // Move focus into the dialog on each step (App gives it back to the cart button on close).
   useEffect(() => {
     const first = modalRef.current?.querySelector(FOCUSABLE);
     (first ?? modalRef.current)?.focus();
@@ -74,21 +72,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
       requestClose();
       return;
     }
-    if (e.key !== "Tab") return;
-    const focusable = [...modalRef.current.querySelectorAll(FOCUSABLE)];
-    if (focusable.length === 0) {
-      e.preventDefault();
-      return;
-    }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    trapTab(e, modalRef.current);
   }
 
   function handleNumberChange(e) {
@@ -115,7 +99,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
     isValidExpiry(form.expiry) &&
     form.cvv.length >= 3;
 
-  const formattedTime = orderTime.toLocaleString("en-GB", {
+  const formattedTime = orderTime?.toLocaleString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",

@@ -1,16 +1,41 @@
+import { useEffect, useRef } from "react";
 import { computeTotals, taxLabel } from "../pricing";
+import { trapTab } from "../utils/focus";
 import { lineCalories } from "../utils/calories";
 import Kcal from "./Kcal";
 import CaloriesSummary from "./CaloriesSummary";
 
 export default function Cart({ cart, isOpen, onClose, onRemove, onCheckout }) {
   const { subtotal, tax, total } = computeTotals(cart);
+  const panelRef = useRef(null);
+  const closeRef = useRef(null);
+
+  // Opening the panel moves keyboard focus into it.
+  useEffect(() => {
+    if (isOpen) closeRef.current?.focus();
+  }, [isOpen]);
 
   return (
-    <aside id="cart-panel" className={`cart ${isOpen ? "cart--open" : ""}`} aria-hidden={!isOpen} inert={!isOpen}>
+    <aside
+      id="cart-panel"
+      ref={panelRef}
+      className={`cart ${isOpen ? "cart--open" : ""}`}
+      aria-hidden={!isOpen}
+      aria-label="Your order"
+      inert={!isOpen}
+      onKeyDown={(e) => trapTab(e, panelRef.current)}
+    >
       <div className="cart-header">
         <h2>Your Order</h2>
-        <button type="button" className="cart-close-btn" aria-label="Close order panel" onClick={onClose}>✕</button>
+        <button
+          type="button"
+          ref={closeRef}
+          className="cart-close-btn"
+          aria-label="Close order panel"
+          onClick={onClose}
+        >
+          ✕
+        </button>
       </div>
 
       {cart.length === 0 ? (
