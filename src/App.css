@@ -619,6 +619,18 @@ body {
   border-color: #00c1b2;
 }
 
+.card-input[aria-invalid="true"] {
+  border-color: #e03030;
+}
+
+.card-error {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #e03030;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 .card-row {
   display: flex;
   gap: 12px;
@@ -679,4 +691,97 @@ body {
   font-size: 0.8rem;
   color: #9aaba0;
   margin-bottom: 8px;
+}
+
+/* ─── Calories ────────────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dish-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dish-kcal {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7c71;
+}
+
+.calories-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #f3faf9;
+  border-radius: 6px;
+  width: 100%;
+}
+
+.calories-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #1a271f;
+}
+
+.calories-note {
+  font-size: 0.7rem;
+  color: #6b7c71;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* ─── Small screens ───────────────────────────────────── */
+@media (max-width: 768px) {
+  .app-header {
+    padding: 0 16px;
+  }
+
+  .app-main {
+    flex-direction: column;
+  }
+
+  .menu {
+    padding: 24px 16px;
+    overflow-y: visible;
+  }
+
+  .dish-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cart {
+    padding: 24px 16px;
+  }
+
+  .modal {
+    padding: 24px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-header img {
+    display: none;
+  }
+
+  .delivery-eta {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+  }
+
+  .delivery-eta .eta-icon {
+    display: none;
+  }
 }

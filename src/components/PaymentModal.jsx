@@ -1,28 +1,78 @@
-import { useState, useEffect } from "react";
-import { cartSubtotal } from "../utils/cartQuantity";
+import { useState, useEffect, useRef } from "react";
+import { computeTotals, taxLabel } from "../pricing";
+import { FOCUSABLE, trapTab } from "../utils/focus";
+import CaloriesSummary from "./CaloriesSummary";
 
 function generateOrderNumber() {
   return "DL-" + Math.floor(10000 + Math.random() * 90000);
 }
 
+// Luhn checksum: rejects mistyped card numbers.
+function isValidCardNumber(digits) {
+  if (!/^\d{16}$/.test(digits)) return false;
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
+// MM/YY with a real month, and not before the current month.
+function isValidExpiry(expiry, now = new Date()) {
+  const match = /^(\d{2})\/(\d{2})$/.exec(expiry);
+  if (!match) return false;
+  const month = Number(match[1]);
+  const year = 2000 + Number(match[2]);
+  if (month < 1 || month > 12) return false;
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  return year > currentYear || (year === currentYear && month >= currentMonth);
+}
+
 export default function PaymentModal({ cart, onClose, onSuccess }) {
-  const subtotal = cartSubtotal(cart);
-  const tax = subtotal * 0.2;
-  const total = subtotal + tax;
+  const { subtotal, tax, total } = computeTotals(cart);
 
   const [step, setStep] = useState("summary");
   const [orderNumber] = useState(generateOrderNumber);
-  const [orderTime] = useState(() => new Date());
+  const [orderTime, setOrderTime] = useState(null);
   const [form, setForm] = useState({ name: "", number: "", expiry: "", cvv: "" });
+  const modalRef = useRef(null);
 
+  // The receipt time is the moment the payment succeeds, not when the dialog opened.
   useEffect(() => {
     if (step !== "processing") return;
-    const timer = setTimeout(() => setStep("success"), 2000);
+    const timer = setTimeout(() => {
+      setOrderTime(new Date());
+      setStep("success");
+    }, 2000);
     return () => clearTimeout(timer);
   }, [step]);
 
-  function handleOverlayClick() {
-    if (step !== "processing") onClose();
+  // Move focus into the dialog on each step (App gives it back to the cart button on close).
+  useEffect(() => {
+    const first = modalRef.current?.querySelector(FOCUSABLE);
+    (first ?? modalRef.current)?.focus();
+  }, [step]);
+
+  // Once paid, any way of closing the dialog must clear the cart.
+  function requestClose() {
+    if (step === "processing") return;
+    if (step === "success") onSuccess();
+    else onClose();
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      requestClose();
+      return;
+    }
+    trapTab(e, modalRef.current);
   }
 
   function handleNumberChange(e) {
@@ -37,13 +87,19 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
     setForm((f) => ({ ...f, expiry: formatted }));
   }
 
+  const cardDigits = form.number.replace(/\s/g, "");
+  const numberError =
+    cardDigits.length === 16 && !isValidCardNumber(cardDigits) ? "Invalid card number" : "";
+  const expiryError =
+    form.expiry.length === 5 && !isValidExpiry(form.expiry) ? "Invalid or expired date" : "";
+
   const canPay =
     form.name.trim() &&
-    form.number.replace(/\s/g, "").length === 16 &&
-    form.expiry.length === 5 &&
+    isValidCardNumber(cardDigits) &&
+    isValidExpiry(form.expiry) &&
     form.cvv.length >= 3;
 
-  const formattedTime = orderTime.toLocaleString("en-GB", {
+  const formattedTime = orderTime?.toLocaleString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -52,12 +108,21 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
   });
 
   return (
-    <div className="modal-overlay" onClick={handleOverlayClick}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay" onClick={requestClose}>
+      <div
+        className="modal"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        onClick={(e) => e.stopPropagation()}
+      >
 
         {step === "summary" && (
           <div className="modal-step">
-            <h2 className="modal-title">Order Summary</h2>
+            <h2 className="modal-title" id="modal-title">Order Summary</h2>
             <ul className="modal-item-list">
               {cart.map((item, i) => (
                 <li key={i} className="modal-item-row">
@@ -73,11 +138,12 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
                 <span>Subtotal</span><span>€{subtotal.toFixed(2)}</span>
               </div>
               <div className="modal-totals-row">
-                <span>Tax (20%)</span><span>€{tax.toFixed(2)}</span>
+                <span>{taxLabel}</span><span>€{tax.toFixed(2)}</span>
               </div>
               <div className="modal-totals-row modal-totals-total">
                 <span>Total</span><span>€{total.toFixed(2)}</span>
               </div>
+              <CaloriesSummary cart={cart} />
             </div>
             <div className="modal-actions">
               <button className="modal-btn-secondary" onClick={onClose}>Cancel</button>
@@ -90,7 +156,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
 
         {step === "card" && (
           <div className="modal-step">
-            <h2 className="modal-title">Payment Details</h2>
+            <h2 className="modal-title" id="modal-title">Payment Details</h2>
             <div className="card-form">
               <label className="card-label">
                 Name on card
@@ -111,7 +177,9 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
                   placeholder="1234 5678 9012 3456"
                   value={form.number}
                   onChange={handleNumberChange}
+                  aria-invalid={!!numberError}
                 />
+                {numberError && <span className="card-error" role="alert">{numberError}</span>}
               </label>
               <div className="card-row">
                 <label className="card-label">
@@ -123,7 +191,9 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
                     placeholder="MM/YY"
                     value={form.expiry}
                     onChange={handleExpiryChange}
+                    aria-invalid={!!expiryError}
                   />
+                  {expiryError && <span className="card-error" role="alert">{expiryError}</span>}
                 </label>
                 <label className="card-label">
                   CVV
@@ -155,7 +225,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
         {step === "processing" && (
           <div className="modal-step modal-step-centered">
             <div className="spinner" />
-            <p className="processing-title">Processing your payment…</p>
+            <p className="processing-title" id="modal-title" role="status">Processing your payment…</p>
             <p className="processing-subtitle">Please do not close this window.</p>
           </div>
         )}
@@ -163,7 +233,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
         {step === "success" && (
           <div className="modal-step modal-step-centered">
             <div className="success-icon">✓</div>
-            <h2 className="success-title">Payment Successful!</h2>
+            <h2 className="success-title" id="modal-title">Payment Successful!</h2>
             <p className="success-meta">Order {orderNumber} · {formattedTime}</p>
             <ul className="modal-item-list modal-item-list--receipt">
               {cart.map((item, i) => (
@@ -179,6 +249,7 @@ export default function PaymentModal({ cart, onClose, onSuccess }) {
               <div className="modal-totals-row modal-totals-total">
                 <span>Total paid</span><span>€{total.toFixed(2)}</span>
               </div>
+              <CaloriesSummary cart={cart} label="Calories ordered" showNote={false} />
             </div>
             <button className="modal-btn-primary modal-btn-full" onClick={onSuccess}>
               Start New Order
